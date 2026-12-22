@@ -1,0 +1,1 @@
+machine,client,profile_sha,configuration,task_id,repeat,cache_state,context_limit,input_tokens,output_tokens,ttft_ms,prefill_tps,decode_tps,elapsed_s,peak_ram_mib,peak_vram_mib,swap_mib,draft_proposed,draft_accepted,tool_errors,status,failure_reason

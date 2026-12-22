@@ -1,0 +1,14 @@
+**/.env*
+**/*.key
+**/*.pem
+**/*.gguf
+**/*.safetensors
+**/*.bin
+**/*.log
+**/*.jsonl
+**/*.local.*
+**/private/
+**/raw/
+**/.cache/
+**/__pycache__/
+.venv/

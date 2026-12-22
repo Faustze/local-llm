@@ -1,0 +1,20 @@
+{
+  "machine": "home",
+  "snapshot": "2026-12-10",
+  "runtime": "Strata",
+  "version": "0.1.74",
+  "model": "qwen4-35b-a3b-ud-iq4_xs",
+  "max_context_tokens": 65536,
+  "prefill": "auto",
+  "kv": "int8",
+  "kv_resident_tokens": 16384,
+  "kv_grow": false,
+  "expert_cache": "auto",
+  "vram_reserve_mib": 512,
+  "drafting": "MTP",
+  "qwen4_mtp_spec": 3,
+  "spec_min_p": 0.5,
+  "parallel": 1,
+  "conversation_cache_mib": 1024,
+  "observed_ssd_limit_mib": 32768
+}
