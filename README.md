@@ -2,6 +2,23 @@
 
 на домашнем ПК с RTX 5070 две модели прошли все 15 запусков каждая. какая из них быстрее справилась с задачами? в [сводке по 75 запускам](results/home/coding-v1/README.md) есть результаты тестов, но нет времени решения. поэтому в следующих сериях будем измерять и скорость генерации, и время от первого запроса до прохождения тестов.
 
+## цель
+
+локальные модели самостоятельно выполняют большинство повседневных задач разработки. Codex оставляем для архитектуры, сложных исследований и критической приёмки.
+
+первый шаг — [сравнить режимы размышлений](benchmarks/reasoning.md) на B01–B05. затем проверить [самостоятельность](benchmarks/autonomy.md) и [восстановление после ошибок](benchmarks/failure-recovery.md). прогресс оцениваем по [доле проверенных локальных решений](benchmarks/agent-efficiency.md). это план исследований.
+
+| задача | приоритет | эксперимент | подготовка |
+|---|---|---|---|
+| [#18](https://github.com/Faustze/local-llm/issues/18) | P1 | [когда повышать глубину размышлений](experiments/adaptive-reasoning.md) | 3 ч |
+| [#19](https://github.com/Faustze/local-llm/issues/19) | P1 | [как выбрать локальную модель по типу задачи](experiments/model-routing.md) | 3 ч |
+| [#20](https://github.com/Faustze/local-llm/issues/20) | P1 | [сколько времени экономит параллельный запуск проверок](experiments/parallel-tools.md) | 2 ч |
+| [#21](https://github.com/Faustze/local-llm/issues/21) | P1 | [сколько контекста нужно для решения задачи](experiments/context-sizing.md) | 3 ч |
+| [#22](https://github.com/Faustze/local-llm/issues/22) | P1 | [может ли агент сам обнаружить и исправить ошибку](experiments/self-verification.md) | 3 ч |
+| [#23](https://github.com/Faustze/local-llm/issues/23) | P2 | [помогают ли агенту проверенные решения прошлых задач](experiments/agent-memory.md) | 4 ч |
+| [#24](https://github.com/Faustze/local-llm/issues/24) | P2 | [как агент продолжает работу после прерывания](experiments/long-running-agents.md) | 4 ч |
+| [#25](https://github.com/Faustze/local-llm/issues/25) | P2 | [один исполнитель или несколько на одной серии задач](experiments/multi-agent.md) | 4 ч |
+
 ## где запускать модели
 
 | машина | роль | документация |
