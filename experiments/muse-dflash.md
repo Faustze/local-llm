@@ -1,5 +1,7 @@
 # Muse Glimmer 1.5 XHigh на HOME
 
+[в декабрьских запусках](../results/home/llama-cpp-2026-12-19/README.md) проверяли базовую Muse с окнами 16K и 64K. [проверка XHigh, LoRA и DFlash-2](https://github.com/Faustze/local-llm/issues/2) пока в планах.
+
 ускорит ли DFlash-2 генерацию после подключения Fable 5.1 Coder Distill LoRA v2? пока неизвестно, удастся ли загрузить все компоненты вместе и какой будет скорость при заполненном окне 128K.
 
 ## перед запуском

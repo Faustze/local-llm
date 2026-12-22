@@ -25,3 +25,7 @@
 OpenCode V2 восстанавливал независимые сессии на HOME. в Orca автоматическая передача задачи с явным выбором модели не сработала, поэтому агента запускали через терминал.
 
 [как проверить сервис](../../runtimes/strata/README.md) · [результаты пяти конфигураций](../../results/home/coding-v1/README.md)
+
+## llama.cpp
+
+19 декабря на HOME проверяли Muse Glimmer 1.5 30B с окнами 16K и 64K и запускали Ornith 1.5 9B на задаче Go. [профили](../../runtimes/llama-cpp/README.md) · [замеры](../../results/home/llama-cpp-2026-12-19/README.md)

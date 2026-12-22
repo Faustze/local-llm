@@ -6,7 +6,7 @@
 |---|---|---|
 | Qwen4-35B-A3B | UD-IQ4_XS | [контрольный профиль Strata](../machines/home/strata-qwen4.json) |
 | Qwen4-35B-A3B | Compact | те же задания, что у IQ4_XS |
-| Muse Glimmer 1.5 | базовая конфигурация | в сводке нет данных о квантизации |
+| Muse Glimmer 1.5 | 30B UD-Q4_K_XL в [запусках llama.cpp](../runtimes/llama-cpp/README.md) | квант всех 15 попыток серии требует сверки |
 | Inkling 2 Mini | SQ-10 в локальном профиле | ревизию весов для этой серии ещё нужно сверить |
 | Ornith 1.5 | 9B | задачи по разработке |
 | Qwen3.8 Flash Next | пробный запуск | вне общей серии |

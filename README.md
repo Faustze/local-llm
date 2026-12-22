@@ -12,6 +12,9 @@
 
 ## эксперименты
 
+- [llama.cpp на HOME. параметры Muse и Ornith](runtimes/llama-cpp/README.md)
+- [сколько времени Muse тратит на длинный запрос](results/home/llama-cpp-2026-12-19/README.md)
+- [планы экспериментов](https://github.com/Faustze/local-llm/issues/)
 - [модели и варианты весов](models/README.md)
 - [Strata и OpenCode](runtimes/strata/README.md)
 - [методика сравнения](benchmarks/README.md)
