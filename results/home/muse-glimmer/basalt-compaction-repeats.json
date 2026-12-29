@@ -1,0 +1,12 @@
+[
+  {
+    "automatic_compaction_parts": 2,
+    "requirements_recalled": 7,
+    "correct": true
+  },
+  {
+    "automatic_compaction_parts": 2,
+    "requirements_recalled": 7,
+    "correct": true
+  }
+]

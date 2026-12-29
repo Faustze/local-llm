@@ -1,0 +1,38 @@
+[
+  {
+    "cycle": 1,
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "tool_errors": 0,
+    "repeated_tool_calls": 0,
+    "reasoning_events": 3,
+    "correct": true
+  },
+  {
+    "cycle": 2,
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "tool_errors": 1,
+    "repeated_tool_calls": 0,
+    "reasoning_events": 4,
+    "correct": true
+  },
+  {
+    "cycle": 3,
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "tool_errors": 0,
+    "repeated_tool_calls": 0,
+    "reasoning_events": 3,
+    "correct": true
+  }
+]

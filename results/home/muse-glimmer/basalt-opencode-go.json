@@ -1,0 +1,30 @@
+{
+  "opencode": {
+    "case": "go-08",
+    "source_changed": true,
+    "completed_tools": 4,
+    "tool_names": [
+      "read",
+      "edit",
+      "read",
+      "read"
+    ],
+    "tool_errors": 3,
+    "repeated_tool_calls": 2,
+    "reasoning_events": 8,
+    "test_exit": 0,
+    "test_timeout": false,
+    "test_unchanged": true,
+    "test_s": 5.474368069997581,
+    "solved": true
+  },
+  "cancellation_stress": {
+    "test_exit": 1,
+    "test_timeout": false,
+    "test_unchanged": true,
+    "test_s": 4.522092999999586,
+    "solved": false
+  },
+  "cancellation_stress_gomaxprocs": 4,
+  "cancellation_stress_iterations_per_test": 1000
+}
