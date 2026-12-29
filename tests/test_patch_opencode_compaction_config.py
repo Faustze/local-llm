@@ -203,10 +203,49 @@ class PatchScriptTests(unittest.TestCase):
         self.assertEqual(self.cfg.read_bytes(), self.original_bytes)
         self.assertEqual(backups(self.dir), [])
 
+    def test_apply_rejects_provider_key_and_ambiguous_provider_configuration(self):
+        provider_only = {
+            "theme": "dark",
+            "compaction": {"buffer": "25%", "keep_tokens": 123},
+            "provider": copy.deepcopy(self.original["providers"]),
+            "mcp": copy.deepcopy(self.original["mcp"]),
+        }
+        ambiguous = copy.deepcopy(self.original)
+        ambiguous["provider"] = copy.deepcopy(self.original["providers"])
+        cases = [
+            ("provider-only", provider_only, "unsupported"),
+            ("provider-and-providers", ambiguous, "ambiguous"),
+        ]
+        for name, doc, expected_error in cases:
+            with self.subTest(name=name):
+                path = self.dir / f"{name}.json"
+                write_json(path, doc)
+                original_bytes = path.read_bytes()
+                for extra_args in ((), ("--dry-run",)):
+                    result = run_cli("--path", str(path), *extra_args)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(expected_error, result.stderr)
+                    self.assertEqual(path.read_bytes(), original_bytes)
+                    self.assertEqual(backups(self.dir), [])
+                    self.assertEqual(temp_files(self.dir), [])
+
     def test_apply_rejects_invalid_json_and_incompatible_structure(self):
         cases = {
             "invalid-json": "{not json",
             "top-level-array": "[]",
+            "duplicate-json-key": (
+                '{"compaction": {"buffer": "25%", "buffer": "25%"},'
+                ' "providers": {"strata": {"models": {"strata":'
+                ' {"limit": {"output": 32768}}}}}}'
+            ),
+            "nan-constant": (
+                '{"compaction": {"buffer": "25%"}, "providers": {"strata":'
+                ' {"models": {"strata": {"limit": {"output": NaN}}}}}}'
+            ),
+            "infinity-constant": (
+                '{"compaction": {"buffer": "25%"}, "providers": {"strata":'
+                ' {"models": {"strata": {"limit": {"output": Infinity}}}}}}'
+            ),
             "compaction-not-object": json.dumps({"compaction": []}),
             "buffer-not-string": json.dumps({"compaction": {"buffer": 25}}),
             "providers-not-object": json.dumps({"providers": []}),
@@ -245,6 +284,32 @@ class PatchScriptTests(unittest.TestCase):
         cases = {
             "invalid-json": "{not json",
             "top-level-array": "[]",
+            "duplicate-json-key": (
+                '{"compaction": {"buffer": "25%", "buffer": "25%"},'
+                ' "providers": {"strata": {"models": {"strata":'
+                ' {"limit": {"output": 32768}}}}}}'
+            ),
+            "nan-constant": (
+                '{"compaction": {"buffer": "25%"}, "providers": {"strata":'
+                ' {"models": {"strata": {"limit": {"output": NaN}}}}}}'
+            ),
+            "infinity-constant": (
+                '{"compaction": {"buffer": "25%"}, "providers": {"strata":'
+                ' {"models": {"strata": {"limit": {"output": Infinity}}}}}}'
+            ),
+            "provider-only": json.dumps(
+                {
+                    "compaction": {"buffer": "25%"},
+                    "provider": self.original["providers"],
+                }
+            ),
+            "provider-and-providers": json.dumps(
+                {
+                    "compaction": {"buffer": "25%"},
+                    "provider": copy.deepcopy(self.original["providers"]),
+                    "providers": copy.deepcopy(self.original["providers"]),
+                }
+            ),
             "providers-not-object": json.dumps({"providers": []}),
             "provider-not-object": json.dumps({"providers": {"strata": []}}),
             "models-not-object": json.dumps({"providers": {"ornith": {"models": []}}}),

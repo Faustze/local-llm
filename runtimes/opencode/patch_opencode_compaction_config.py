@@ -35,9 +35,30 @@ def default_path() -> Path:
     return base / "opencode" / "opencode.json"
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"invalid JSON constant: {token}")
+
+
 def validate_structure(doc) -> None:
     if not isinstance(doc, dict):
         raise ValueError("top-level JSON must be an object")
+
+    if "provider" in doc and "providers" in doc:
+        raise ValueError(
+            "ambiguous provider configuration:"
+            " both 'provider' and 'providers' are present"
+        )
+    if "provider" in doc:
+        raise ValueError("unsupported top-level key 'provider'; use 'providers'")
 
     if "compaction" in doc:
         compaction = doc["compaction"]
@@ -151,7 +172,11 @@ def snapshot(doc: dict) -> dict:
 def load_and_validate(path: Path, label: str):
     check_regular_file(path, label)
     raw = path.read_bytes()
-    doc = json.loads(raw.decode("utf-8"))
+    doc = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=_reject_duplicate_keys,
+        parse_constant=_reject_json_constant,
+    )
     validate_structure(doc)
     return raw, doc
 
