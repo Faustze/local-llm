@@ -31,9 +31,11 @@
 
 - [llama.cpp на HOME. параметры Muse и Ornith](runtimes/llama-cpp/README.md)
 - [сколько времени Muse тратит на длинный запрос](results/home/llama-cpp-2026-12-19/README.md)
+- [12 циклов compaction OpenCode на HOME](results/home/opencode-compaction/README.md)
 - [планы экспериментов](https://github.com/Faustze/local-llm/issues/)
 - [модели и варианты весов](models/README.md)
 - [Strata и OpenCode](runtimes/strata/README.md)
+- [OpenCode и compaction](runtimes/opencode/README.md)
 - [методика сравнения](benchmarks/README.md)
 - [план эксперимента с Muse, LoRA и DFlash-2](experiments/muse-dflash.md)
 

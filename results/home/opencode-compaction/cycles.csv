@@ -1,0 +1,13 @@
+model,provider,variant,mode,cycle,status,summary_chars,input_tokens,output_tokens,reasoning_tokens
+qwen4-35b-a3b-ud-iq4_xs,strata,high,manual,1,completed,1013,591,251,233
+qwen4-35b-a3b-ud-iq4_xs,strata,high,manual,2,completed,925,709,230,1
+qwen4-35b-a3b-ud-iq4_xs,strata,high,manual,3,completed,984,709,246,83
+qwen4-35b-a3b-ud-iq4_xs,strata,high,auto,1,completed,1310,33612,311,4080
+qwen4-35b-a3b-ud-iq4_xs,strata,high,auto,2,completed,1383,30694,320,765
+qwen4-35b-a3b-ud-iq4_xs,strata,high,auto,3,completed,1457,30694,344,456
+ornith-1.5-9b,ornith,default,manual,1,completed,827,592,252,0
+ornith-1.5-9b,ornith,default,manual,2,completed,864,710,359,0
+ornith-1.5-9b,ornith,default,manual,3,completed,950,710,402,0
+ornith-1.5-9b,ornith,default,auto,1,completed,678,72532,283,0
+ornith-1.5-9b,ornith,default,auto,2,completed,770,72652,478,0
+ornith-1.5-9b,ornith,default,auto,3,completed,820,72652,355,0
