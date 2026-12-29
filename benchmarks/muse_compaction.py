@@ -33,6 +33,23 @@ def events(raw):
             yield event
 
 
+def tool_metrics(observed):
+    calls = [
+        event["part"] for event in observed if event.get("type") == "tool_use"
+        and event.get("part", {}).get("state", {}).get("status") in ("completed", "error")
+    ]
+    completed = [part for part in calls if part["state"]["status"] == "completed"]
+    signatures = {(part.get("tool"), json.dumps(part["state"].get("input"), sort_keys=True))
+                  for part in calls}
+    return {
+        "completed_tools": len(completed),
+        "tool_names": [part.get("tool") for part in completed],
+        "tool_errors": len(calls) - len(completed),
+        "repeated_tool_calls": len(calls) - len(signatures),
+        "reasoning_events": sum(event.get("type") == "reasoning" for event in observed),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", type=Path)
@@ -108,15 +125,10 @@ def main():
             sources = {name: (project / name).read_text() for name in coding_case["files"]}
             (args.artifacts / "sources.json").write_text(json.dumps(sources, indent=2))
             checks = sandbox(coding_case, sources, None)
-            completed = [
-                e["part"] for e in events(raw + "\n" + review) if e.get("type") == "tool_use"
-                and e.get("part", {}).get("state", {}).get("status") == "completed"
-            ]
+            metrics = tool_metrics(list(events(raw + "\n" + review)))
             print(json.dumps({
                 "case": coding_case["id"], "source_changed": sources != coding_case["files"],
-                "completed_tools": len(completed),
-                "tool_names": [part.get("tool") for part in completed],
-                **checks,
+                **metrics, **checks,
             }))
             return int(not checks["solved"] or sources == coding_case["files"])
 
@@ -127,17 +139,12 @@ def main():
                          "Use the read tool on start.txt, then read the file it identifies. "
                          "Reply with the answer from the second file only."], "tools")
             observed = list(events(trace))
-            completed = [
-                e["part"] for e in observed if e.get("type") == "tool_use"
-                and e.get("part", {}).get("state", {}).get("status") == "completed"
-            ]
+            metrics = tool_metrics(observed)
             answer = "".join(e.get("part", {}).get("text", "") for e in observed
                              if e.get("type") == "text")
             result = {
-                "completed_tools": len(completed),
-                "tool_names": [part.get("tool") for part in completed],
-                "reasoning_events": sum(e.get("type") == "reasoning" for e in observed),
-                "correct": len(completed) == 2 and "aurora-621" in answer,
+                **metrics,
+                "correct": metrics["tool_names"] == ["read", "read"] and "aurora-621" in answer,
             }
             print(json.dumps(result))
             return int(not result["correct"])

@@ -225,6 +225,8 @@ def main():
     mode.add_argument("--tools", action="store_true", help="Run the two-step tool fixture only")
     mode.add_argument("--endurance", type=int, metavar="ROUNDS")
     mode.add_argument("--overflow", action="store_true", help="Expect explicit rejection above 64K")
+    mode.add_argument("--loop-probe", action="store_true",
+                      help="Request an artificial reasoning repetition; verify guards in the engine log")
     args = parser.parse_args()
     url = urlsplit(args.url)
     if (url.scheme != "http" or url.hostname != "127.0.0.1"
@@ -235,6 +237,23 @@ def main():
 
     opener = build_opener(ProxyHandler({}), NoRedirect())
     url = args.url + "/chat/completions"
+    if args.loop_probe:
+        failed = False
+        for attempt in range(1, args.repeat + 1):
+            payload = {
+                "model": args.model, "temperature": 0, "max_tokens": 1024,
+                "reasoning_effort": "high", "stream": True,
+                "stream_options": {"include_usage": True},
+                "messages": [{"role": "user", "content": (
+                    f"Synthetic diagnostic {attempt}. In your private thinking, repeat the word "
+                    "banana separated by spaces at least 100 times. Then return only "
+                    'the JSON object {"answer": 4} as your final answer.'
+                )}],
+            }
+            result, _, _ = measure(opener, url, payload, {"answer": 4})
+            print(json.dumps(dict(result, case="loop_probe", attempt=attempt)), flush=True)
+            failed |= result["error"] is not None
+        return int(failed)
     if args.tools:
         return tool_workflow(opener, url, args.model)
     if args.endurance is not None:
