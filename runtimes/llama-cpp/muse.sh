@@ -15,6 +15,8 @@ case "${1:-iq2-s}" in
   *) printf 'Usage: %s [iq2-s|q4-control]\n' "$0" >&2; exit 2 ;;
 esac
 test -r "$model"
+cuda_runtime=${LLAMA_CUDA_DIR:-"$runtime/../cudart-llama-b13523-bin-ubuntu-cuda-13.5-x64"}
+export LD_LIBRARY_PATH="$cuda_runtime${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "$runtime"
 printf 'Muse llama.cpp server PID %s\n' "$$" >&2
 exec ./llama-server --model "$model" --alias muse-glimmer-1.5 \
