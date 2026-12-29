@@ -72,6 +72,64 @@ def idle(profile):
         return False
 
 
+def runtime_dir():
+    return Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+
+
+def benchmark_lock():
+    return runtime_dir() / "local-llm-benchmark.lock"
+
+
+def print_status():
+    sockets = listeners().splitlines()
+    for profile in UNITS:
+        current = state(profile)
+        listening = any(line.split()[3].rsplit(":", 1)[-1] == str(PORTS[profile])
+                        for line in sockets)
+        owner = "managed" if current == "active" else "unmanaged" if listening else "none"
+        print(f"{profile} {current} owner={owner} api_ready={listening and ready(profile)}")
+    for name, port in (("llama.cpp", 18085), ("NInfer", 18087)):
+        if any(line.split()[3].rsplit(":", 1)[-1] == str(port)
+               for line in sockets):
+            try:
+                with HTTP.open(f"http://127.0.0.1:{port}/v1/models", timeout=2) as reply:
+                    available = bool(json.load(reply)["data"])
+            except (OSError, ValueError, KeyError, TypeError):
+                available = False
+            print(f"{name} owner=unmanaged api_ready={available}")
+
+    commands = subprocess.check_output(["ps", "-eo", "pid=,stat=,comm="], text=True, timeout=4)
+    for line in commands.splitlines():
+        pid, status, name = line.split(maxsplit=2)
+        if name in {"basalt", "llama-server", "ninfer-serve", "strata"} and "Z" not in status:
+            print(f"inference_process {name} pid={pid}")
+    try:
+        gpu = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,memory.used,memory.total,utilization.gpu",
+             "--format=csv,noheader"], text=True, timeout=4,
+        )
+        for line in gpu.splitlines():
+            print("GPU", line)
+    except (OSError, subprocess.SubprocessError):
+        print("GPU unavailable")
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith(("MemTotal:", "MemAvailable:", "SwapTotal:", "SwapFree:")):
+            print(line)
+    with benchmark_lock().open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            print("benchmark_lock free")
+        except BlockingIOError:
+            print("benchmark_lock held")
+    legacy = subprocess.run(["pgrep", "-f", "^python3 .*benchmarks/muse_coding.py "],
+                            stdout=subprocess.DEVNULL, check=False, timeout=4)
+    print(f"coding_benchmark {'active' if legacy.returncode == 0 else 'idle'}")
+
+
+def listeners():
+    return subprocess.check_output(["ss", "-H", "-ltnp"], text=True, timeout=4)
+
+
 def guard():
     try:
         lock = CI_LOCK.stat()
@@ -97,9 +155,9 @@ def guard():
                     raise RuntimeError(f"Active or unmanaged workload: {name}")
         except FileNotFoundError:
             continue
-    listeners = subprocess.check_output(["ss", "-H", "-ltnp"], text=True, timeout=4)
+    sockets = listeners()
     for profile, port in PORTS.items():
-        for line in listeners.splitlines():
+        for line in sockets.splitlines():
             if line.split()[3].rsplit(":", 1)[-1] != str(port):
                 continue
             pid = systemctl("show", UNITS[profile], "-p", "MainPID", "--value", capture=True).strip()
@@ -136,9 +194,7 @@ def main(command, args):
             print(f"{profile}\t{model}")
         return
     if command == "status":
-        for profile in UNITS:
-            current = state(profile)
-            print(f"{profile}\t{current}\tready={current == 'active' and ready(profile)}")
+        print_status()
         return
     if command == "logs":
         if args not in (["muse"], ["qwen"]):
@@ -147,9 +203,10 @@ def main(command, args):
                         "--no-pager"], check=True)
         return
 
-    lock = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "local-llm-home.lock"
-    with lock.open("a") as handle:
+    lock = runtime_dir() / "local-llm-home.lock"
+    with lock.open("a") as handle, benchmark_lock().open("a") as bench:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(bench, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if command == "bench":
             if args != ["--tools"] or not ready("muse") or not idle("muse"):
                 raise RuntimeError("Usage: ai-bench --tools (requires idle Muse)")
