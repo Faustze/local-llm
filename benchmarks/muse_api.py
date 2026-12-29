@@ -2,6 +2,7 @@
 """Measure a local OpenAI-compatible Muse endpoint without executing tool calls."""
 
 import argparse
+from collections import Counter
 import json
 import subprocess
 import threading
@@ -56,7 +57,7 @@ def measure(opener, url, payload, expected):
     usage, timings, calls = {}, {}, {}
     finish, error = None, None
     context_rejected = False
-    answer = []
+    answer, reasoning = [], []
     request = Request(url, data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"})
     try:
@@ -78,7 +79,10 @@ def measure(opener, url, payload, expected):
                     delta = choice.get("delta") or {}
                     fragments = delta.get("tool_calls") or []
                     content = delta.get("content") or ""
-                    if content or fragments or delta.get("reasoning_content") or delta.get("reasoning"):
+                    thought = delta.get("reasoning_content") or delta.get("reasoning") or ""
+                    if isinstance(thought, str):
+                        reasoning.append(thought)
+                    if content or fragments or thought:
                         last = time.monotonic()
                         first = first if first is not None else last
                     answer.append(content)
@@ -109,7 +113,10 @@ def measure(opener, url, payload, expected):
     correct = isinstance(parsed, dict) and parsed == expected
     if finish is None and error is None:
         error = "missing_finish_reason"
+    words = "".join(reasoning).casefold().split()
+    phrases = Counter(zip(*(words[offset:] for offset in range(16))))
     result = {
+        "reasoning_repeated_16grams": sum(count - 1 for count in phrases.values()) if words else None,
         "error": error, "context_rejected": context_rejected, "finish_reason": finish,
         "correct": correct and not error,
         "json_object": isinstance(parsed, dict),

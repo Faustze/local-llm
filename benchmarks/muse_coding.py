@@ -91,17 +91,22 @@ def main():
     parser.add_argument("--case", action="append", help="Select fixture IDs")
     parser.add_argument("--typescript-dir", type=Path)
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--stop-after-failures", type=int,
+                        help="Stop an optional quality control once its upper bound is decisive")
     parser.add_argument("--artifacts", type=Path, help="Local directory for manual source review")
     args = parser.parse_args()
     if not shutil.which("bwrap") or not Path("/usr/local/go/bin/go").is_file():
         parser.error("bubblewrap and /usr/local/go/bin/go are required")
     if not 1 <= args.port <= 65535 or args.repeat < 1:
         parser.error("invalid port or repeat")
+    if args.stop_after_failures is not None and args.stop_after_failures < 1:
+        parser.error("stop-after-failures must be positive")
     cases = json.loads(args.cases.read_text())
     if args.case:
-        cases = [case for case in cases if case["id"] in args.case]
-        if {case["id"] for case in cases} != set(args.case):
+        by_id = {case["id"]: case for case in cases}
+        if not set(args.case).issubset(by_id):
             parser.error("unknown fixture ID")
+        cases = [by_id[case_id] for case_id in dict.fromkeys(args.case)]
     for case in cases:
         if not re.fullmatch(r"[a-z]+-[0-9]+", case["id"]):
             parser.error("invalid fixture ID")
@@ -117,7 +122,7 @@ def main():
     url = f"http://127.0.0.1:{args.port}/v1/chat/completions"
     if args.artifacts:
         args.artifacts.mkdir(mode=0o700, parents=True, exist_ok=False)
-    failed = False
+    failures = 0
     for attempt in range(1, args.repeat + 1):
         for case in cases:
             task = (
@@ -137,12 +142,14 @@ def main():
             if args.artifacts and sources is not None:
                 (args.artifacts / f"{case['id']}-{attempt}.json").write_text(json.dumps(sources, indent=2))
             checks = sandbox(case, sources, args.typescript_dir) if accepted else {"solved": False}
-            failed |= not checks["solved"]
+            failures += not checks["solved"]
             print(json.dumps({
                 "case": case["id"], "language": case["language"], "attempt": attempt,
                 "source_mapping_valid": accepted, **metrics, **checks,
             }), flush=True)
-    return int(failed)
+            if failures == args.stop_after_failures:
+                return 1
+    return int(failures > 0)
 
 
 if __name__ == "__main__":
