@@ -38,21 +38,26 @@ llama.cpp на Ornith тоже ограничивает вывод остатк�
 
 ## применение
 
-Скрипт `patch_opencode_compaction_config.py` меняет только `compaction.buffer` и `limit.output` известных моделей.
-Он создаёт резервную копию с временем в имени и правами `0600`.
-Скрипт записывает временный файл и заменяет его через `os.replace`.
-Скрипт выставляет права `0600` резервной копии и итоговому файлу.
+Закройте OpenCode перед применением.
+Скрипт `patch_opencode_compaction_config.py` меняет только `compaction.buffer` и `limit.output` известных пар provider/model.
+Он проверяет структуру JSON перед записью и восстановлением.
+Он создаёт уникальные резервные копии и временные файлы с правами `0600`.
+Он использует `O_EXCL` и не перезаписывает симлинки и файлы с совпавшими именами.
+Он заменяет конфигурацию и восстанавливает её через `os.replace`.
 Скрипт не печатает ключи и другие значения настроек.
 
 По умолчанию скрипт использует `~/.config/opencode/opencode.json`.
 Для другого пути задайте `--path`.
 
 Сначала выполните dry-run. Затем примените изменения и сохраните путь к резервной копии.
+Параметры `--dry-run` и `--restore` взаимоисключающие.
 
 ```bash
 python3 runtimes/opencode/patch_opencode_compaction_config.py --dry-run
 python3 runtimes/opencode/patch_opencode_compaction_config.py
 ```
+
+После применения запустите OpenCode снова.
 
 На HOME исправление уже применено. Не изменяйте рабочую конфигурацию HOME повторно.
 Повторный dry-run показывает `none (already patched)`.
@@ -64,10 +69,20 @@ python3 runtimes/opencode/patch_opencode_compaction_config.py
 Не запускайте Strata и Ornith одновременно.
 Храните адреса и ключи только в локальных настройках клиента.
 
-Если нужно вернуть исходные значения, восстановите резервную копию.
+Если нужно вернуть исходные значения, закройте OpenCode и восстановите резервную копию.
 
 ```bash
 python3 runtimes/opencode/patch_opencode_compaction_config.py --restore /path/to/backup
+```
+
+После восстановления запустите OpenCode снова.
+
+## проверка
+
+Запустите регрессионные тесты.
+
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
 [результаты 12 циклов на HOME](../../results/home/opencode-compaction/README.md)
