@@ -122,7 +122,7 @@ def main():
     url = f"http://127.0.0.1:{args.port}/v1/chat/completions"
     if args.artifacts:
         args.artifacts.mkdir(mode=0o700, parents=True, exist_ok=False)
-    failures = 0
+    failures = observed_quality_failures = 0
     for attempt in range(1, args.repeat + 1):
         for case in cases:
             task = (
@@ -147,7 +147,8 @@ def main():
                 "case": case["id"], "language": case["language"], "attempt": attempt,
                 "source_mapping_valid": accepted, **metrics, **checks,
             }), flush=True)
-            if failures == args.stop_after_failures:
+            observed_quality_failures += not checks["solved"] and metrics["error"] is None
+            if observed_quality_failures == args.stop_after_failures:
                 return 1
     return int(failures > 0)
 

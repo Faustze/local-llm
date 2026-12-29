@@ -238,7 +238,6 @@ def main():
     opener = build_opener(ProxyHandler({}), NoRedirect())
     url = args.url + "/chat/completions"
     if args.loop_probe:
-        failed = False
         for attempt in range(1, args.repeat + 1):
             payload = {
                 "model": args.model, "temperature": 0, "max_tokens": 1024,
@@ -252,8 +251,9 @@ def main():
             }
             result, _, _ = measure(opener, url, payload, {"answer": 4})
             print(json.dumps(dict(result, case="loop_probe", attempt=attempt)), flush=True)
-            failed |= result["error"] is not None
-        return int(failed)
+            if result["error"] is not None:
+                return 1
+        return 0
     if args.tools:
         return tool_workflow(opener, url, args.model)
     if args.endurance is not None:
@@ -286,6 +286,8 @@ def main():
                 result["correct"] &= result["finish_reason"] == "stop"
             print(json.dumps(dict(result, rows=rows, attempt=attempt + 1, cache_trial="first" if attempt == 0 else "repeat")), flush=True)
             failed |= not result["correct"]
+            if result["error"]:
+                break
     return int(failed)
 
 

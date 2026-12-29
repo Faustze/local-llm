@@ -60,3 +60,9 @@ IQ2_S + DFlash2 на 32K пропущен для активного desktop. С�
 Хеши локальных весов собраны в [models.sha256](models.sha256). NInfer-all revision `396047552d46c3acc942b6dfaaa3e37073f4be07`, SHA256 архива CUDA 13.4 `69f433c00d0bfa36ad6d4dd1f8c05b92a29925eababa6771819889bdb01023a7`. Basalt engine commit `14a54d7236`, SHA256 локального архива `393250d0c20e77e64867fb1edc11b9703d5d31d4ea129343b500070515854fdc`. llama.cpp build 13523, commit `6e5718293`. [Команды benchmark](../../../benchmarks/README.md#muse-glimmer-на-home)
 
 Профиль B1.18 задаёт reasoning effort high, `answer-room auto` и model wrap-up. На `/apply-template` режим high сформировал `Reasoning strength: 256.`, режим low — `Reasoning strength: 8.`. В журналах подтверждены выделение бюджета и переключение к ответу при его исчерпании. Порог 32 наблюдает повтор одного токена. Семантическое зацикливание между действиями OpenCode остаётся отдельным критерием.
+
+## Итог полного прогона NInfer
+
+IQ2_S INT8 решил 27/30, по 9/10 в каждом языке. Три задачи на тестирование завершились с `finish_reason: length`. Минимум свободной VRAM за серию — 3 MiB, ошибок CUDA или HTTP в этом прогоне не зафиксировано. Такой запас ограничивает применение на рабочем столе. [Результаты coding](ninfer-s-int8-coding.json)
+
+Естественная просьба повторить токен в reasoning дала три корректных ответа Basalt. Принудительное завершение по порогу 32 в логах не наблюдалось. Проба с logit bias вернула HTTP 400. Защита от смыслового зацикливания остаётся PROVISIONAL. [Метрики пробы](basalt-loop-probe.json)

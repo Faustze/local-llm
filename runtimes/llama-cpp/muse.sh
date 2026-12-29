@@ -10,7 +10,7 @@ case "${1:-iq2-s}" in
     ;;
   q4-control)
     model=${MUSE_Q4_MODEL:?Set MUSE_Q4_MODEL to the UD-Q4_K_XL GGUF}
-    profile=(-ngl 99 -fit on -fit-target 1024 --reasoning-effort high -c 16384 -ctk q8_0 -ctv q8_0 -b 512 -ub 128)
+    profile=(--fit on --fit-target 1024 --reasoning-effort high -c 16384 -ctk q8_0 -ctv q8_0 -b 512 -ub 128)
     ;;
   *) printf 'Usage: %s [iq2-s|q4-control]\n' "$0" >&2; exit 2 ;;
 esac
