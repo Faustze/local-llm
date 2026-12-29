@@ -1,0 +1,11 @@
+engine,profile,prompt_tokens,native_prefill_tok_s,native_decode_tok_s,client_ttft_s,cache_reused_tokens,min_free_vram_mib,correct
+basalt,b1.18,4041,1927,54.9,5.16,0,1908,true
+basalt,b1.18,16991,1822,54.8,9.41,0,1859,true
+basalt,b1.18,33791,1733,53.9,19.58,0,1747,true
+basalt,b1.18,50591,1650,53.3,30.75,0,1647,true
+basalt,b1.18,62087,1590,52.8,39.13,0,1560,true
+ninfer,iq2_xs-f16,4041,1414.8,56.8,2.91,0,640,true
+ninfer,iq2_xs-f16,16991,1412.5,54.9,12.09,0,629,true
+ninfer,iq2_xs-f16,33791,1372.6,52.8,24.69,0,629,true
+ninfer,iq2_xs-f16,50591,1327.2,50.7,38.19,0,629,true
+ninfer,iq2_xs-f16,64991,1288.2,49.2,50.53,0,534,true

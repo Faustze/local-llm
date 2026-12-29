@@ -1,0 +1,25 @@
+{
+  "opencode_version": "2.5.1",
+  "cycle": 1,
+  "automatic_compaction": [
+    {
+      "type": "compaction",
+      "reason": "auto",
+      "summary_present": true
+    },
+    {
+      "type": "compaction",
+      "reason": "auto",
+      "summary_present": true
+    }
+  ],
+  "recall": {
+    "prefix": "KITE-748",
+    "workers": 13,
+    "ordering": "input",
+    "cancellation": "drain-started",
+    "timeout_ms": 275,
+    "error_field": "job_error",
+    "retries": 0
+  }
+}

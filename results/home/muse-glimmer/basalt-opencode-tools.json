@@ -1,0 +1,29 @@
+[
+  {
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "reasoning_events": 3,
+    "correct": true
+  },
+  {
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "reasoning_events": 4,
+    "correct": true
+  },
+  {
+    "completed_tools": 2,
+    "tool_names": [
+      "read",
+      "read"
+    ],
+    "reasoning_events": 3,
+    "correct": true
+  }
+]
