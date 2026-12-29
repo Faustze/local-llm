@@ -1,0 +1,305 @@
+[
+  {
+    "id": "go-01",
+    "language": "go",
+    "category": "implementation",
+    "task": "Implement Merge(xs [][2]int) [][2]int. Each item is an inclusive interval with start <= end. Return a sorted union, merging overlap and shared endpoints but not adjacent disjoint intervals. Do not mutate xs. Return a nil slice for empty input.",
+    "files": {
+      "solution.go": "package task\n\nfunc Merge(xs [][2]int) [][2]int { panic(\"TODO\") }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\txs := [][2]int{{9, 9}, {-2, 1}, {1, 4}, {5, 7}, {2, 3}, {9, 10}}\n\tbefore := append([][2]int(nil), xs...)\n\twant := [][2]int{{-2, 4}, {5, 7}, {9, 10}}\n\tif got := Merge(xs); !reflect.DeepEqual(got, want) {\n\t\tt.Fatalf(\"merge: %v\", got)\n\t}\n\tif !reflect.DeepEqual(xs, before) || Merge(nil) != nil {\n\t\tt.Fatal(\"mutated input or non-nil empty result\")\n\t}\n}\n"
+  },
+  {
+    "id": "go-02",
+    "language": "go",
+    "category": "bug",
+    "task": "Fix Prefix(s string, limit int) string so limit counts Unicode code points, not UTF-8 bytes. For limit <= 0 return an empty string, and if limit exceeds the rune count return s unchanged. Inputs are valid UTF-8.",
+    "files": {
+      "solution.go": "package task\n\nfunc Prefix(s string, limit int) string {\n\tif limit <= 0 {\n\t\treturn \"\"\n\t}\n\tif len(s) <= limit {\n\t\treturn s\n\t}\n\treturn s[:limit]\n}\n"
+    },
+    "test": "package task\n\nimport (\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\ts     string\n\t\tlimit int\n\t\twant  string\n\t}{\n\t\t{\"Aé𐍈z\", 3, \"Aé𐍈\"}, {\"😎x\", 1, \"😎\"}, {\"é\", 1, \"e\"}, {\"abc\", -1, \"\"}, {\"é\", 8, \"é\"}, {\"\", 1, \"\"},\n\t} {\n\t\tif got := Prefix(tc.s, tc.limit); got != tc.want {\n\t\t\tt.Fatalf(\"Prefix(%q, %d)=%q\", tc.s, tc.limit, got)\n\t\t}\n\t}\n}\n"
+  },
+  {
+    "id": "go-03",
+    "language": "go",
+    "category": "concurrency",
+    "task": "Fix Counter for concurrent use with its zero value, preserving Add(delta int64), Value() int64 and Reset() int64. Reset atomically returns the previous count and clears it. Use only the Go standard library.",
+    "files": {
+      "solution.go": "package task\n\ntype Counter struct{ value int64 }\n\nfunc (c *Counter) Add(delta int64) { c.value += delta }\nfunc (c *Counter) Value() int64    { return c.value }\nfunc (c *Counter) Reset() int64    { old := c.value; c.value = 0; return old }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"sync\"\n\t\"sync/atomic\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tvar c Counter\n\tvar wg sync.WaitGroup\n\tvar sum atomic.Int64\n\tfor range 16 {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor range 1000 {\n\t\t\t\tc.Add(2)\n\t\t\t\t_ = c.Value()\n\t\t\t}\n\t\t\tc.Add(-500)\n\t\t}()\n\t}\n\tfor range 3 {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor range 400 {\n\t\t\t\tsum.Add(c.Reset())\n\t\t\t}\n\t\t}()\n\t}\n\twg.Wait()\n\tif got := sum.Load() + c.Reset(); got != 24000 {\n\t\tt.Fatalf(\"lost increments: %d\", got)\n\t}\n\tif c.Value() != 0 {\n\t\tt.Fatal(\"reset did not clear count\")\n\t}\n}\n"
+  },
+  {
+    "id": "go-04",
+    "language": "go",
+    "category": "refactor",
+    "task": "Refactor PositiveTotal and PositiveMean to share one private traversal helper with both methods calling it. Preserve signatures, handling of non-positive values, errors and truncation toward zero. Do not mutate the input. Error text must stay identical.",
+    "files": {
+      "solution.go": "package task\n\nimport \"errors\"\n\nfunc PositiveTotal(xs []int) (int, error) {\n\tn, total := 0, 0\n\tfor _, x := range xs {\n\t\tif x > 0 {\n\t\t\tn++\n\t\t\ttotal += x\n\t\t}\n\t}\n\tif n == 0 {\n\t\treturn 0, errors.New(\"no positive values\")\n\t}\n\treturn total, nil\n}\nfunc PositiveMean(xs []int) (int, error) {\n\tn, total := 0, 0\n\tfor _, x := range xs {\n\t\tif x > 0 {\n\t\t\tn++\n\t\t\ttotal += x\n\t\t}\n\t}\n\tif n == 0 {\n\t\treturn 0, errors.New(\"no positive values\")\n\t}\n\treturn total / n, nil\n}\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\txs := []int{0, 4, -2, 7}\n\tfor _, tc := range []struct {\n\t\tf    func([]int) (int, error)\n\t\twant int\n\t}{{PositiveTotal, 11}, {PositiveMean, 5}} {\n\t\tgot, err := tc.f(xs)\n\t\tif err != nil || got != tc.want {\n\t\t\tt.Fatalf(\"got %d, %v\", got, err)\n\t\t}\n\t\tgot, err = tc.f([]int{0, -2})\n\t\tif got != 0 || err == nil || err.Error() != \"no positive values\" {\n\t\t\tt.Fatalf(\"empty: %d %v\", got, err)\n\t\t}\n\t}\n\tif !reflect.DeepEqual(xs, []int{0, 4, -2, 7}) {\n\t\tt.Fatal(\"input changed\")\n\t}\n}\n"
+  },
+  {
+    "id": "go-05",
+    "language": "go",
+    "category": "multifile",
+    "task": "Implement ParseCount(line string) (Count, error) in solution.go and CountTotals(lines []string) (map[string]int, error) in totals.go. Count has Key string and Value int. Parse exactly one '=' with an identifier matching [a-z]+ after trimming ASCII spaces, and a value of one or more ASCII digits after trimming ASCII spaces. Only inputs with representable values and sums need to be handled. CountTotals must call ParseCount, add values for repeated keys and return a nil map on any bad record. Empty input returns an empty initialized map.",
+    "files": {
+      "solution.go": "package task\n\ntype Count struct {\n\tKey   string\n\tValue int\n}\n\nfunc ParseCount(line string) (Count, error) { panic(\"TODO\") }\n",
+      "totals.go": "package task\n\nfunc CountTotals(lines []string) (map[string]int, error) { panic(\"TODO\") }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tc, err := ParseCount(\" aa = 04 \")\n\tif err != nil || c != (Count{Key: \"aa\", Value: 4}) {\n\t\tt.Fatalf(\"parse: %+v %v\", c, err)\n\t}\n\tgot, err := CountTotals([]string{\"aa=4\", \"b=1\", \"aa=9\", \"c=0\"})\n\tif err != nil || !reflect.DeepEqual(got, map[string]int{\"aa\": 13, \"b\": 1, \"c\": 0}) {\n\t\tt.Fatalf(\"totals: %v %v\", got, err)\n\t}\n\tfor _, line := range []string{\"a=1=2\", \"ab1=2\", \"a=-1\", \"a=+2\", \"a=\", \"a=²\", \"=2\", \"a=1\t\"} {\n\t\tgot, err := CountTotals([]string{\"ok=3\", line})\n\t\tif got != nil || err == nil {\n\t\t\tt.Fatalf(\"accepted %q\", line)\n\t\t}\n\t}\n\tgot, err = CountTotals(nil)\n\tif got == nil || len(got) != 0 || err != nil {\n\t\tt.Fatalf(\"empty: %v %v\", got, err)\n\t}\n}\n"
+  },
+  {
+    "id": "go-06",
+    "language": "go",
+    "category": "testing",
+    "task": "Implement CheckDedup(candidate func([]int) []int) error as a black-box test for stable deduplication. Use several inputs and independently check the expected outputs. Call candidate rather than implementing a replacement for it. Return nil for an implementation that preserves the first occurrence and does not mutate its argument. Return a non-nil diagnostic for a missing deduplication, incorrect order, dropping zero/negative values, or mutating the input. Nil and empty outputs are equivalent.",
+    "files": {
+      "solution.go": "package task\n\nfunc CheckDedup(candidate func([]int) []int) error { panic(\"TODO\") }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"sort\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tgood := func(xs []int) []int {\n\t\tseen := map[int]bool{}\n\t\tvar out []int\n\t\tfor _, x := range xs {\n\t\t\tif !seen[x] {\n\t\t\t\tout = append(out, x)\n\t\t\t\tseen[x] = true\n\t\t\t}\n\t\t}\n\t\treturn out\n\t}\n\tif err := CheckDedup(good); err != nil {\n\t\tt.Fatalf(\"false positive: %v\", err)\n\t}\n\tbad := []func([]int) []int{\n\t\tfunc(xs []int) []int { return xs },\n\t\tfunc(xs []int) []int { out := good(xs); sort.Ints(out); return out },\n\t\tfunc(xs []int) []int {\n\t\t\tout := []int{}\n\t\t\tfor _, x := range good(xs) {\n\t\t\t\tif x > 0 {\n\t\t\t\t\tout = append(out, x)\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn out\n\t\t},\n\t\tfunc(xs []int) []int {\n\t\t\tout := good(xs)\n\t\t\tif len(xs) > 0 {\n\t\t\t\txs[0] = 5000\n\t\t\t}\n\t\t\treturn out\n\t\t},\n\t}\n\tfor i, f := range bad {\n\t\tif CheckDedup(f) == nil {\n\t\t\tt.Fatalf(\"missed mutant %d\", i)\n\t\t}\n\t}\n}\n"
+  },
+  {
+    "id": "go-07",
+    "language": "go",
+    "category": "implementation",
+    "task": "Implement WindowMax(values []int, width int) []int in O(n) time. Return the maximum of each consecutive width-sized window from left to right. Return nil for width <= 0 or width > len(values). Do not mutate the input.",
+    "files": {
+      "solution.go": "package task\n\nfunc WindowMax(values []int, width int) []int { panic(\"TODO\") }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tvalues := []int{2, -1, -1, 3, 2, 3, -5}\n\tif got := WindowMax(values, 3); !reflect.DeepEqual(got, []int{2, 3, 3, 3, 3}) {\n\t\tt.Fatalf(\"maxima %v\", got)\n\t}\n\tif got := WindowMax([]int{-8, -3, -4, -9}, 2); !reflect.DeepEqual(got, []int{-3, -3, -4}) {\n\t\tt.Fatalf(\"negative maxima %v\", got)\n\t}\n\tif WindowMax(values, 0) != nil || WindowMax(values, 8) != nil || WindowMax(nil, 1) != nil {\n\t\tt.Fatal(\"invalid width accepted\")\n\t}\n\tif !reflect.DeepEqual(values, []int{2, -1, -1, 3, 2, 3, -5}) {\n\t\tt.Fatal(\"mutated input\")\n\t}\n}\n"
+  },
+  {
+    "id": "go-08",
+    "language": "go",
+    "category": "concurrency",
+    "task": "Implement RunPair(ctx context.Context, f, g func(context.Context) (int,error)) ([2]int,error). Start both functions concurrently with the same derived context. Preserve result order. On the first function error or parent cancellation, cancel the derived context and wait for both functions to finish before returning. Return the initiating error and a zero array on failure. Passed functions cooperate with cancellation. A parent already canceled at entry must not start either function.",
+    "files": {
+      "solution.go": "package task\n\nimport \"context\"\n\nfunc RunPair(ctx context.Context, f, g func(context.Context) (int, error)) ([2]int, error) {\n\tpanic(\"TODO\")\n}\n"
+    },
+    "test": "package task\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestContract(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), time.Second)\n\tdefer cancel()\n\tleft, right := make(chan struct{}), make(chan struct{})\n\tf := func(ctx context.Context) (int, error) {\n\t\tclose(left)\n\t\tselect {\n\t\tcase <-right:\n\t\t\treturn 5, nil\n\t\tcase <-ctx.Done():\n\t\t\treturn 0, ctx.Err()\n\t\t}\n\t}\n\tg := func(ctx context.Context) (int, error) {\n\t\tclose(right)\n\t\tselect {\n\t\tcase <-left:\n\t\t\treturn 2, nil\n\t\tcase <-ctx.Done():\n\t\t\treturn 0, ctx.Err()\n\t\t}\n\t}\n\tif got, err := RunPair(ctx, f, g); got != [2]int{5, 2} || err != nil {\n\t\tt.Fatalf(\"pair: %v %v\", got, err)\n\t}\n\tboom := errors.New(\"boom\")\n\tstarted, drained := make(chan struct{}), make(chan struct{})\n\tf = func(ctx context.Context) (int, error) {\n\t\tselect {\n\t\tcase <-started:\n\t\t\treturn 0, boom\n\t\tcase <-ctx.Done():\n\t\t\treturn 0, ctx.Err()\n\t\t}\n\t}\n\tg = func(ctx context.Context) (int, error) {\n\t\tclose(started)\n\t\t<-ctx.Done()\n\t\tclose(drained)\n\t\treturn 0, ctx.Err()\n\t}\n\tif got, err := RunPair(ctx, f, g); got != [2]int{} || !errors.Is(err, boom) {\n\t\tt.Fatalf(\"failure: %v %v\", got, err)\n\t}\n\tselect {\n\tcase <-drained:\n\tdefault:\n\t\tt.Fatal(\"returned before sibling completed\")\n\t}\n\tcancel()\n\tnever := func(context.Context) (int, error) { panic(\"started after cancel\") }\n\tif _, err := RunPair(ctx, never, never); !errors.Is(err, context.Canceled) {\n\t\tt.Fatalf(\"cancellation: %v\", err)\n\t}\n}\n"
+  },
+  {
+    "id": "go-09",
+    "language": "go",
+    "category": "bug",
+    "task": "Fix StableUnique(xs []string) []string. Keep first-occurrence order, never alter the input, and never share the result's backing array with it. Preserve nil input as nil; a non-nil empty input must return a non-nil empty slice.",
+    "files": {
+      "solution.go": "package task\n\nfunc StableUnique(xs []string) []string {\n\tseen := map[string]bool{}\n\tout := xs[:0]\n\tfor _, x := range xs {\n\t\tif !seen[x] {\n\t\t\tout = append(out, x)\n\t\t\tseen[x] = true\n\t\t}\n\t}\n\treturn out\n}\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tx := []string{\"b\", \"a\", \"b\", \"\", \"\", \"a\", \"c\"}\n\tgot := StableUnique(x)\n\tif !reflect.DeepEqual(got, []string{\"b\", \"a\", \"\", \"c\"}) {\n\t\tt.Fatalf(\"unique: %v\", got)\n\t}\n\tgot[0] = \"changed\"\n\tif !reflect.DeepEqual(x, []string{\"b\", \"a\", \"b\", \"\", \"\", \"a\", \"c\"}) {\n\t\tt.Fatalf(\"input changed: %v\", x)\n\t}\n\tif StableUnique(nil) != nil || StableUnique([]string{}) == nil {\n\t\tt.Fatal(\"nil and empty were conflated\")\n\t}\n}\n"
+  },
+  {
+    "id": "go-10",
+    "language": "go",
+    "category": "implementation",
+    "task": "Implement Apportion(total int, weights []int) []int using largest remainders. For non-negative total and positive integer weights, floor each proportional allocation, then give leftover units to the largest fractional remainders, breaking ties by lower index. Use integer arithmetic; total and each weight are at most 10000, and len(weights) <= 10000. Return nil for negative total, non-positive weights, or empty weights. Preserve weights.",
+    "files": {
+      "solution.go": "package task\n\nfunc Apportion(total int, weights []int) []int { panic(\"TODO\") }\n"
+    },
+    "test": "package task\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestContract(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\ttotal         int\n\t\tweights, want []int\n\t}{\n\t\t{5, []int{3, 1, 2}, []int{2, 1, 2}}, {2, []int{1, 1, 1}, []int{1, 1, 0}},\n\t\t{0, []int{5, 3}, []int{0, 0}}, {-1, []int{1}, nil}, {2, []int{0, 1}, nil}, {2, nil, nil},\n\t} {\n\t\tvar before []int\n\t\tif tc.weights != nil {\n\t\t\tbefore = append([]int{}, tc.weights...)\n\t\t}\n\t\tif got := Apportion(tc.total, tc.weights); !reflect.DeepEqual(got, tc.want) {\n\t\t\tt.Fatalf(\"%d %v: %v != %v\", tc.total, tc.weights, got, tc.want)\n\t\t}\n\t\tif !reflect.DeepEqual(tc.weights, before) {\n\t\t\tt.Fatal(\"mutated weights\")\n\t\t}\n\t}\n}\n"
+  },
+  {
+    "id": "py-01",
+    "language": "python",
+    "category": "implementation",
+    "task": "Implement runs(items: list[str]) -> list[tuple[str, int]], returning the consecutive run-length encoding. Empty strings and Unicode are ordinary values. Do not mutate items.",
+    "files": {
+      "solution.py": "def runs(items: list[str]) -> list[tuple[str, int]]:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nfrom solution import runs\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        items = [\"a\", \"a\", \"\", \"\", \"a\", \"⚙\", \"⚙\", \"x\"]\n        self.assertEqual(runs(items), [(\"a\", 2), (\"\", 2), (\"a\", 1), (\"⚙\", 2), (\"x\", 1)])\n        self.assertEqual(runs([]), [])\n        self.assertEqual(items, [\"a\", \"a\", \"\", \"\", \"a\", \"⚙\", \"⚙\", \"x\"])\n"
+  },
+  {
+    "id": "py-02",
+    "language": "python",
+    "category": "bug",
+    "task": "Fix chunks(items: list[int], size: int) -> list[list[int]]; preserve the final partial chunk, return [] for empty input, and raise ValueError for size <= 0 even with empty input. Return fresh chunk lists and preserve items.",
+    "files": {
+      "solution.py": "def chunks(items: list[int], size: int) -> list[list[int]]:\n    return [items[i:i + size] for i in range(0, len(items) - size + 1, size)]\n"
+    },
+    "test": "import unittest\nfrom solution import chunks\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        items = [1, 2, 3, 4, 5]\n        out = chunks(items, 2)\n        self.assertEqual(out, [[1, 2], [3, 4], [5]])\n        out[0].append(8)\n        self.assertEqual(items, [1, 2, 3, 4, 5])\n        self.assertEqual(chunks(items, 10), [items])\n        self.assertEqual(chunks([], 1), [])\n        for size in (0, -2):\n            with self.assertRaises(ValueError):\n                chunks([], size)\n"
+  },
+  {
+    "id": "py-03",
+    "language": "python",
+    "category": "concurrency",
+    "task": "Implement async def bounded_map(values: list[int], limit: int, work: Callable[[int], Awaitable[int]]) -> list[int]. Run at most limit work calls concurrently, using concurrency when possible, and preserve input order. Raise ValueError if limit <= 0. If a job fails, cancel and await remaining started jobs before raising the original exception object. Handle an empty input without starting work.",
+    "files": {
+      "solution.py": "from collections.abc import Awaitable, Callable\n\nasync def bounded_map(values: list[int], limit: int, work: Callable[[int], Awaitable[int]]) -> list[int]:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nimport asyncio\nfrom solution import bounded_map\n\nclass Contract(unittest.IsolatedAsyncioTestCase):\n    async def test_contract(self):\n        active = peak = 0\n        async def work(value):\n            nonlocal active, peak\n            active += 1\n            peak = max(active, peak)\n            try:\n                await asyncio.sleep((5 - value) / 200)\n                return value * 10\n            finally:\n                active -= 1\n        self.assertEqual(await asyncio.wait_for(bounded_map([1, 2, 3, 4], 2, work), 2), [10, 20, 30, 40])\n        self.assertEqual((active, peak), (0, 2))\n        self.assertEqual(await bounded_map([], 3, work), [])\n        with self.assertRaises(ValueError):\n            await bounded_map([], 0, work)\n        started = asyncio.Event()\n        drained = False\n        failure = RuntimeError(\"job failed\")\n        async def fail_or_wait(value):\n            nonlocal drained\n            if value == 0:\n                await started.wait()\n                raise failure\n            try:\n                started.set()\n                await asyncio.Event().wait()\n            finally:\n                drained = True\n        with self.assertRaises(RuntimeError) as error:\n            await asyncio.wait_for(bounded_map([0, 1], 2, fail_or_wait), 2)\n        self.assertIs(error.exception, failure)\n        self.assertTrue(drained)\n"
+  },
+  {
+    "id": "py-04",
+    "language": "python",
+    "category": "refactor",
+    "task": "Refactor summarize and nonempty_keys to use one shared private normalization helper that strips keys, casefolds them and discards empty results. Both functions must call that helper. Preserve signatures and the order/multiplicity of normalized keys. Do not mutate the input.",
+    "files": {
+      "solution.py": "def summarize(keys: list[str]) -> dict[str, int]:\n    result: dict[str, int] = {}\n    for key in keys:\n        key = key.strip().casefold()\n        if key:\n            result[key] = result.get(key, 0) + 1\n    return result\n\ndef nonempty_keys(keys: list[str]) -> list[str]:\n    result = []\n    for key in keys:\n        key = key.strip().casefold()\n        if key:\n            result.append(key)\n    return result\n"
+    },
+    "test": "import unittest\nfrom solution import summarize, nonempty_keys\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        keys = [\"  \", \" B \", \"straße\", \"STRASSE\", \"b\", \" A\"]\n        before = keys[:]\n        self.assertEqual(summarize(keys), {\"b\": 2, \"strasse\": 2, \"a\": 1})\n        self.assertEqual(nonempty_keys(keys), [\"b\", \"strasse\", \"strasse\", \"b\", \"a\"])\n        self.assertEqual(summarize([]), {})\n        self.assertEqual(nonempty_keys([\"  \"]), [])\n        self.assertEqual(keys, before)\n"
+  },
+  {
+    "id": "py-05",
+    "language": "python",
+    "category": "multifile",
+    "task": "Implement parse_record(line: str) -> tuple[str, int] in solution.py and report(lines: list[str]) -> list[tuple[str, int]] in solution_report.py. Parse exactly one colon, strip both fields, accept only ASCII lowercase letters for the key and one or more ASCII digits for the value. Raise ValueError for invalid lines. report must call parse_record, add values by key and sort by total descending then key ascending.",
+    "files": {
+      "solution.py": "def parse_record(line: str) -> tuple[str, int]:\n    raise NotImplementedError\n",
+      "solution_report.py": "from solution import parse_record\n\ndef report(lines: list[str]) -> list[tuple[str, int]]:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nfrom solution import parse_record\nfrom solution_report import report\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        self.assertEqual(parse_record(\" aa : 004 \"), (\"aa\", 4))\n        self.assertEqual(report([\"b:2\", \"a:1\", \"a:1\", \"zz:5\", \"c:0\"]), [(\"zz\", 5), (\"a\", 2), (\"b\", 2), (\"c\", 0)])\n        self.assertEqual(report([]), [])\n        for line in (\"a:1:2\", \"a:٣\", \"x1:1\", \"a:+1\", \"a:-1\", \"a:\", \" :5\"):\n            with self.subTest(line=line), self.assertRaises(ValueError):\n                report([\"ok:5\", line])\n"
+  },
+  {
+    "id": "py-06",
+    "language": "python",
+    "category": "testing",
+    "task": "Implement check_rotate(candidate: Callable[[list[int], int], list[int]]) -> None as a black-box test for rotation to the right. The reference contract supports negative and oversized shifts modulo length, returns [] for empty input, and preserves the input. Call the candidate on independent examples. Return normally when checks pass and raise AssertionError with a diagnostic when they fail.",
+    "files": {
+      "solution.py": "from collections.abc import Callable\n\ndef check_rotate(candidate: Callable[[list[int], int], list[int]]) -> None:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nfrom solution import check_rotate\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        def good(items, shift):\n            if not items:\n                return []\n            shift %= len(items)\n            return items[-shift:] + items[:-shift]\n        check_rotate(good)\n        def left(items, shift):\n            return good(items, -shift)\n        def zero_shift_only(items, shift):\n            return list(items)\n        def wrong_negative(items, shift):\n            return good(items, max(0, shift))\n        def wrong_large(items, shift):\n            return good(items, shift if shift < len(items) else 0)\n        def mutate(items, shift):\n            out = good(items, shift)\n            if items:\n                items[0] = object()\n            return out\n        for candidate in (left, zero_shift_only, wrong_negative, wrong_large, mutate):\n            with self.subTest(mutant=candidate.__name__), self.assertRaises(AssertionError) as error:\n                check_rotate(candidate)\n            self.assertTrue(str(error.exception))\n"
+  },
+  {
+    "id": "py-07",
+    "language": "python",
+    "category": "implementation",
+    "task": "Implement topo(graph: dict[str, list[str]]) -> list[str]. The mapping gives each node's prerequisites. Mentioned prerequisites absent as keys are nodes with no prerequisites. Treat duplicate prerequisites as one edge. When multiple nodes are ready choose the lexicographically smallest. Raise ValueError on any cycle. Do not mutate graph.",
+    "files": {
+      "solution.py": "def topo(graph: dict[str, list[str]]) -> list[str]:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nfrom solution import topo\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        graph = {\"c\": [\"b\", \"b\"], \"a\": [\"d\"], \"b\": [], \"z\": [\"a\", \"c\"]}\n        self.assertEqual(topo(graph), [\"b\", \"c\", \"d\", \"a\", \"z\"])\n        self.assertEqual(graph, {\"c\": [\"b\", \"b\"], \"a\": [\"d\"], \"b\": [], \"z\": [\"a\", \"c\"]})\n        self.assertEqual(topo({}), [])\n        for bad in ({\"a\": [\"a\"]}, {\"a\": [\"b\"], \"b\": [\"c\"], \"c\": [\"a\"], \"z\": []}):\n            with self.assertRaises(ValueError):\n                topo(bad)\n"
+  },
+  {
+    "id": "py-08",
+    "language": "python",
+    "category": "bug",
+    "task": "Fix class Registry. Each instance must own its own count map; get_counts() must return an independent shallow snapshot. add(key) increments the exact key. Preserve method signatures.",
+    "files": {
+      "solution.py": "class Registry:\n    counts: dict[str, int] = {}\n\n    def add(self, key: str) -> None:\n        self.counts[key] = self.counts.get(key, 0) + 1\n\n    def get_counts(self) -> dict[str, int]:\n        return self.counts\n"
+    },
+    "test": "import unittest\nfrom solution import Registry\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        a, b = Registry(), Registry()\n        a.add(\"x\")\n        a.add(\"x\")\n        b.add(\"X\")\n        snapshot = a.get_counts()\n        a.add(\"x\")\n        self.assertEqual(snapshot, {\"x\": 2})\n        snapshot[\"injected\"] = 42\n        self.assertEqual(a.get_counts(), {\"x\": 3})\n        self.assertEqual(b.get_counts(), {\"X\": 1})\n        self.assertEqual(Registry().get_counts(), {})\n"
+  },
+  {
+    "id": "py-09",
+    "language": "python",
+    "category": "concurrency",
+    "task": "Implement class Sequence with take(count: int) -> range. It must issue contiguous non-overlapping sequence numbers starting at zero, be linearizable across multiple calling threads, and raise ValueError for negative count without consuming any numbers. take(0) returns an empty range and consumes nothing. Separate instances are independent.",
+    "files": {
+      "solution.py": "class Sequence:\n    def take(self, count: int) -> range:\n        raise NotImplementedError\n"
+    },
+    "test": "import unittest\nimport threading\nfrom concurrent.futures import ThreadPoolExecutor\nfrom solution import Sequence\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        sequence = Sequence()\n        barrier = threading.Barrier(12)\n        def worker(i):\n            barrier.wait(timeout=2)\n            return [sequence.take((i + j) % 5) for j in range(150)]\n        with ThreadPoolExecutor(max_workers=12) as pool:\n            intervals = [part for group in pool.map(worker, range(12)) for part in group]\n        self.assertTrue(all(isinstance(part, range) for part in intervals))\n        all_values = sorted(value for part in intervals for value in part)\n        self.assertEqual(all_values, list(range(3600)))\n        with self.assertRaises(ValueError):\n            sequence.take(-1)\n        self.assertEqual(sequence.take(0), range(3600, 3600))\n        self.assertEqual(sequence.take(2), range(3600, 3602))\n        self.assertEqual(Sequence().take(2), range(2))\n"
+  },
+  {
+    "id": "py-10",
+    "language": "python",
+    "category": "implementation",
+    "task": "Implement trim_ancestors(paths: list[str]) -> list[str]. Inputs are absolute POSIX paths. Normalize repeated slashes, '.' and '..' without going above root. Deduplicate normalized paths and drop a path if any proper ancestor also occurs. Return survivors in Python string sort order. Never use the filesystem.",
+    "files": {
+      "solution.py": "def trim_ancestors(paths: list[str]) -> list[str]:\n    raise NotImplementedError\n"
+    },
+    "test": "import unittest\nfrom solution import trim_ancestors\n\nclass Contract(unittest.TestCase):\n    def test_contract(self):\n        paths = [\"/a//b/.\", \"/a/b/c\", \"/a/bb\", \"/z/../b\", \"/x/y/..\", \"/x\", \"/c/../b\"]\n        self.assertEqual(trim_ancestors(paths), [\"/a/b\", \"/a/bb\", \"/b\", \"/x\"])\n        self.assertEqual(trim_ancestors([\"/a/../..\", \"/z\", \"/a\"]), [\"/\"])\n        self.assertEqual(trim_ancestors([]), [])\n"
+  },
+  {
+    "id": "ts-01",
+    "language": "typescript",
+    "category": "implementation",
+    "task": "Implement export function groupCounts(rows: readonly string[]): [string, number][]. Strip surrounding whitespace and count non-empty labels case-sensitively. Return entries in first-occurrence order; labels like '__proto__', 'constructor', and integer strings are ordinary keys. Do not mutate rows.",
+    "files": {
+      "solution.ts": "export function groupCounts(rows: readonly string[]): [string, number][] {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {groupCounts} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst rows = Object.freeze([\"2\", \"  x \", \"__proto__\", \"1\", \"  \", \"x\", \"constructor\", \" 2\", \"X\"]);\nequal(groupCounts(rows), [[\"2\", 2], [\"x\", 2], [\"__proto__\", 1], [\"1\", 1], [\"constructor\", 1], [\"X\", 1]]);\nequal(groupCounts([]), []);\nequal(groupCounts([\" a\", \"A\t\", \" a \"]), [[\"a\", 2], [\"A\", 1]]);\n"
+  },
+  {
+    "id": "ts-02",
+    "language": "typescript",
+    "category": "bug",
+    "task": "Fix export function parsePort(text: string): number | null. Accept only one to five ASCII decimal digits after trimming surrounding whitespace, and values from 1 to 65535 inclusive. Leading zeroes within five digits are allowed. Return null for everything else.",
+    "files": {
+      "solution.ts": "export function parsePort(text: string): number | null {\n    const port = parseInt(text, 10);\n    return port > 0 && port <= 65535 ? port : null;\n}\n"
+    },
+    "test": "import {parsePort} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nfor (const [value, expected] of [\n    [\" 00080 \", 80], [\"1\", 1], [\"65535\", 65535], [\"0000001\", null], [\"65536\", null],\n    [\"80abc\", null], [\"80.0\", null], [\"8e3\", null], [\"+1\", null], [\"0\", null], [\"\", null], [\"٨٠\", null],\n] as const) equal(parsePort(value), expected);\n"
+  },
+  {
+    "id": "ts-03",
+    "language": "typescript",
+    "category": "concurrency",
+    "task": "Implement export async function mapLimit(values: readonly number[], limit: number, work: (value: number) => Promise<number>): Promise<number[]>. Limit live calls to a positive integer limit, use parallelism and preserve input order. Reject invalid limit. On any work rejection stop dispatching after it is observed, wait for calls already started, then reject with the original first observed reason. Empty input with valid limit returns [].",
+    "files": {
+      "solution.ts": "export async function mapLimit(\n    values: readonly number[], limit: number, work: (value: number) => Promise<number>,\n): Promise<number[]> {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {mapLimit} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));\nasync function run(): Promise<void> {\n    let active = 0;\n    let peak = 0;\n    const result = await mapLimit([1, 2, 3, 4], 2, async value => {\n        peak = Math.max(peak, ++active);\n        await pause(2 * (5 - value));\n        active--;\n        return value * 10;\n    });\n    equal([result, peak, active], [[10, 20, 30, 40], 2, 0]);\n    equal(await mapLimit([], 2, async () => { throw new Error(\"unexpected\"); }), []);\n    for (const limit of [0, -1, 1.5, NaN, Infinity]) {\n        const rejected = await mapLimit([], limit, async x => x).then(() => false, () => true);\n        equal(rejected, true);\n    }\n    const boom = new Error(\"job failed\");\n    const started: number[] = [];\n    const drained: number[] = [];\n    const reason = await mapLimit([0, 1, 2, 3], 2, async value => {\n        started.push(value);\n        try {\n            await pause(value === 0 ? 2 : 20);\n            if (value === 0) throw boom;\n            return value;\n        } finally {\n            drained.push(value);\n        }\n    }).then(() => null, error => error);\n    equal(reason === boom, true);\n    equal(started, [0, 1]);\n    equal(drained, [0, 1]);\n}\nconst watchdog = setTimeout(() => { throw new Error(\"async test did not complete\"); }, 1500);\nvoid run().then(() => clearTimeout(watchdog));\n"
+  },
+  {
+    "id": "ts-04",
+    "language": "typescript",
+    "category": "refactor",
+    "task": "Refactor export functions parseIds(text: string): number[] and sumIds(text: string): number to share one private parser, with both using it directly or indirectly. Preserve existing accepted input exactly: split on comma, trim, accept one or more ASCII digits, discard unsafe integers, preserve duplicates and order. Preserve signatures.",
+    "files": {
+      "solution.ts": "export function parseIds(text: string): number[] {\n    const result: number[] = [];\n    for (const item of text.split(\",\")) {\n        const part = item.trim();\n        if (!/^[0-9]+$/.test(part)) continue;\n        const number = Number(part);\n        if (Number.isSafeInteger(number)) result.push(number);\n    }\n    return result;\n}\n\nexport function sumIds(text: string): number {\n    let total = 0;\n    for (const item of text.split(\",\")) {\n        const part = item.trim();\n        if (!/^[0-9]+$/.test(part)) continue;\n        const number = Number(part);\n        if (Number.isSafeInteger(number)) total += number;\n    }\n    return total;\n}\n"
+    },
+    "test": "import {parseIds, sumIds} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst text = \"3, 4 , ,+1,1e2,3,0004,000,2.0,-1,9007199254740992,١\";\nequal(parseIds(text), [3, 4, 3, 4, 0]);\nequal(sumIds(text), 14);\nequal([parseIds(\"\"), sumIds(\"\"), parseIds(\"9007199254740991\")], [[], 0, [9007199254740991]]);\n"
+  },
+  {
+    "id": "ts-05",
+    "language": "typescript",
+    "category": "multifile",
+    "task": "Implement parseRange(source: string): [number, number] | null in solution.ts, accepting exactly two non-negative safe decimal integers separated by one hyphen, with optional surrounding whitespace around each integer. Require end >= start. Implement coveredLength(sources: readonly string[]): number in solution_report.ts, using parseRange, ignoring invalid entries and returning the number of distinct integers covered by valid inclusive intervals. Interval lengths and total are safe integers. Use interval merging rather than enumerating individual integers.",
+    "files": {
+      "solution.ts": "export function parseRange(source: string): [number, number] | null {\n    throw new Error(\"TODO\");\n}\n",
+      "solution_report.ts": "import {parseRange} from \"./solution\";\n\nexport function coveredLength(sources: readonly string[]): number {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {parseRange} from './solution';\nimport {coveredLength} from './solution_report';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nequal(parseRange(\" 001 - 3 \"), [1, 3]);\nequal(parseRange(\"0-0\"), [0, 0]);\nfor (const source of [\"5-3\", \"1-2-3\", \"-1-3\", \"1.2-3\", \"1e2-600\", \"1-9007199254740992\", \"1-\", \"a-b\"]) {\n    equal(parseRange(source), null);\n}\nequal(coveredLength([\"7-10\", \"1-3\", \"3-8\", \"12-12\", \"bad\", \"8-8\"]), 11);\nequal(coveredLength([\"0-100000000\", \"10-50\"]), 100000001);\nequal(coveredLength([]), 0);\n"
+  },
+  {
+    "id": "ts-06",
+    "language": "typescript",
+    "category": "testing",
+    "task": "Implement export function checkClamp(candidate: (value: number, min: number, max: number) => number): void as a black-box contract test. For finite numbers and ordered bounds, values below min become min, above max become max, and in-range values including endpoints pass unchanged. Check negative/fractional values and equal bounds. Use the candidate in independent examples, returning normally for a correct implementation and throwing Error with a useful diagnostic on mismatch.",
+    "files": {
+      "solution.ts": "export function checkClamp(candidate: (value: number, min: number, max: number) => number): void {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {checkClamp} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\ntype Clamp = (value: number, min: number, max: number) => number;\nconst good: Clamp = (value, min, max) => Math.max(min, Math.min(max, value));\ncheckClamp(good);\nconst mutants: Clamp[] = [\n    (value) => value,\n    (value, min, max) => Math.min(max, good(value, min, max) + (value === min && min !== max ? 1 : 0)),\n    (value, min, max) => value === max && min !== max ? min : good(value, min, max),\n    (value, min, max) => min === max ? value : good(value, min, max),\n    (value, min, max) => good(Math.round(value), min, max),\n    (value, min, max) => good(Math.abs(value), min, max),\n];\nfor (const [index, mutant] of mutants.entries()) {\n    let rejected = false;\n    try {\n        checkClamp(mutant);\n    } catch (error) {\n        rejected = error instanceof Error && error.message.length > 0;\n    }\n    if (!rejected) throw new Error(`missed mutant ${index}`);\n}\n"
+  },
+  {
+    "id": "ts-07",
+    "language": "typescript",
+    "category": "concurrency",
+    "task": "Implement export function onceAsync<T>(factory: () => Promise<T>): () => Promise<T>. Concurrent calls must share exactly the same in-flight promise and execute factory once per attempt. Cache the fulfilled result for later calls. On rejection, including a synchronous throw by factory, reject the current callers with the same reason and allow a future caller to retry. Each wrapper keeps separate state.",
+    "files": {
+      "solution.ts": "export function onceAsync<T>(factory: () => Promise<T>): () => Promise<T> {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {onceAsync} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nasync function run(): Promise<void> {\n    let attempts = 0;\n    const reason = new Error(\"first attempt\");\n    const get = onceAsync(async () => {\n        attempts++;\n        if (attempts === 1) throw reason;\n        await new Promise(resolve => setTimeout(resolve, 10));\n        return 42;\n    });\n    const first = get(), joined = get();\n    equal(first === joined, true);\n    equal(await first.then(() => false, error => error === reason), true);\n    const second = get();\n    equal(second === get(), true);\n    equal(await second, 42);\n    equal(await get(), 42);\n    equal(attempts, 2);\n    const fail = onceAsync<number>(() => { throw reason; });\n    equal(await fail().then(() => false, error => error === reason), true);\n    equal(await onceAsync(async () => 9)(), 9);\n}\nconst watchdog = setTimeout(() => { throw new Error(\"async test did not complete\"); }, 1500);\nvoid run().then(() => clearTimeout(watchdog));\n"
+  },
+  {
+    "id": "ts-08",
+    "language": "typescript",
+    "category": "bug",
+    "task": "Fix export function updateStock(stock: readonly Item[], sku: string, delta: number): readonly Item[] where Item has sku and count. Return the original array for unknown sku, zero delta or if the update would make count negative. Otherwise return a new array and a new object for the updated sku with the changed count; preserve reference identity for unaffected items and never mutate inputs. The sku is unique in stock.",
+    "files": {
+      "solution.ts": "export interface Item { sku: string; count: number }\nexport function updateStock(stock: readonly Item[], sku: string, delta: number): readonly Item[] {\n    const item = stock.find(item => item.sku === sku);\n    if (item) item.count = Math.max(0, item.count + delta);\n    return stock;\n}\n"
+    },
+    "test": "import {Item, updateStock} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst a: Item = Object.freeze({sku: \"a\", count: 3});\nconst b: Item = Object.freeze({sku: \"b\", count: 5});\nconst original = Object.freeze([a, b]);\nconst updated = updateStock(original, \"a\", -3);\nequal(updated.map(item => item.count), [0, 5]);\nequal([updated !== original, updated[0] !== a, updated[1] === b], [true, true, true]);\nequal(original.map(item => item.count), [3, 5]);\nfor (const [sku, delta] of [[\"x\", 1], [\"a\", -4], [\"b\", 0]] as const) {\n    equal(updateStock(original, sku, delta) === original, true);\n}\n"
+  },
+  {
+    "id": "ts-09",
+    "language": "typescript",
+    "category": "implementation",
+    "task": "Implement export function lowerBound(values: readonly number[], target: number): number. Return the first index whose value is >= target in a non-decreasing finite numeric sequence, or values.length when none qualifies. Use O(log n) indexed accesses and do not mutate the input.",
+    "files": {
+      "solution.ts": "export function lowerBound(values: readonly number[], target: number): number {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {lowerBound} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst values = [-2, 0, 1, 1, 1, 9, 11];\nequal([-5, -2, 0, 1, 2, 9, 11, 12].map(x => lowerBound(values, x)), [0, 0, 1, 2, 5, 5, 6, 7]);\nequal(lowerBound([], 15), 0);\nlet accesses = 0;\nconst large = new Proxy(Array.from({length: 1 << 16}, (_, i) => 2 * i), {\n    get(target, key, receiver) {\n        if (typeof key === \"string\" && /^[0-9]+$/.test(key)) accesses++;\n        return Reflect.get(target, key, receiver);\n    },\n});\nequal(lowerBound(large, 110003), 55002);\nif (accesses > 40) throw new Error(`too many indexed accesses: ${accesses}`);\n"
+  },
+  {
+    "id": "ts-10",
+    "language": "typescript",
+    "category": "implementation",
+    "task": "Implement export function scheduleLayers(graph: Readonly<Record<string, readonly string[]>>): string[][]. Keys are tasks and values are prerequisites. Include referenced tasks missing as keys. Deduplicate repeated prerequisites. Each output layer is the sorted set of currently ready tasks before that layer is removed. Throw Error for any cycle. Task names are ASCII and can include '__proto__'. Do not mutate the graph.",
+    "files": {
+      "solution.ts": "export function scheduleLayers(graph: Readonly<Record<string, readonly string[]>>): string[][] {\n    throw new Error(\"TODO\");\n}\n"
+    },
+    "test": "import {scheduleLayers} from './solution';\n\nfunction equal(actual: unknown, expected: unknown): void {\n    if (JSON.stringify(actual) !== JSON.stringify(expected)) {\n        throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);\n    }\n}\n\nconst graph = Object.freeze({c: Object.freeze([\"b\", \"b\"]), a: [\"d\"], b: [], z: [\"a\", \"c\"], q: [\"__proto__\"]});\nequal(scheduleLayers(graph), [[\"__proto__\", \"b\", \"d\"], [\"a\", \"c\", \"q\"], [\"z\"]]);\nequal(scheduleLayers({}), []);\nconst cycles: Readonly<Record<string, readonly string[]>>[] = [\n    {a: [\"a\"]},\n    {a: [\"b\"], b: [\"c\"], c: [\"a\"], z: []},\n];\nfor (const invalid of cycles) {\n    let rejected = false;\n    try { scheduleLayers(invalid); } catch (error) { rejected = error instanceof Error; }\n    equal(rejected, true);\n}\n"
+  }
+]
