@@ -93,6 +93,8 @@ def main():
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--stop-after-failures", type=int,
                         help="Stop an optional quality control once its upper bound is decisive")
+    parser.add_argument("--resume-from", type=Path, help="Previous JSONL results, written to a different file")
+    parser.add_argument("--pause-file", type=Path, help="Stop before the next case when this file exists")
     parser.add_argument("--artifacts", type=Path, help="Local directory for manual source review")
     args = parser.parse_args()
     if not shutil.which("bwrap") or not Path("/usr/local/go/bin/go").is_file():
@@ -122,9 +124,24 @@ def main():
     url = f"http://127.0.0.1:{args.port}/v1/chat/completions"
     if args.artifacts:
         args.artifacts.mkdir(mode=0o700, parents=True, exist_ok=False)
+    completed = {}
+    if args.resume_from:
+        for line in args.resume_from.read_text().splitlines():
+            row = json.loads(line)
+            if row.get("error") is None:
+                completed[row["attempt"], row["case"]] = row
     failures = observed_quality_failures = 0
     for attempt in range(1, args.repeat + 1):
         for case in cases:
+            if args.pause_file and args.pause_file.exists():
+                return 75
+            previous = completed.get((attempt, case["id"]))
+            if previous is not None:
+                failures += not previous["solved"]
+                observed_quality_failures += not previous["solved"]
+                if observed_quality_failures == args.stop_after_failures:
+                    return 1
+                continue
             task = (
                 case["task"] + "\nReturn only a JSON object mapping each original filename to its "
                 "complete revised source code. Preserve the original filenames. "
